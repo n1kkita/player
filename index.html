@@ -29,7 +29,7 @@ li .cur{font-weight:700}li .cur .eq{display:flex}body:not(.play) .eq i{animation
 #mini{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:536px;margin:auto;display:flex;gap:12px;align-items:center;padding:10px;border-radius:20px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 6px 30px #0003}
 #full{position:fixed;inset:0;z-index:2;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + 12px);overflow:auto;translate:0 105%;visibility:hidden;transition:translate .45s cubic-bezier(.3,.9,.3,1),visibility .45s}
 #full.open{translate:0;visibility:visible}
-#disc{width:min(68vw,36vh,320px);aspect-ratio:1;margin:20px auto;border-radius:50%;background:repeating-radial-gradient(#111 0 3px,#2a2a2a 4px 5px);border:1px solid #555;display:grid;place-items:center;box-shadow:0 20px 50px #0006;animation:spin 8s linear infinite paused;scale:.86;transition:scale .5s cubic-bezier(.3,1.6,.5,1)}
+#disc{width:min(84vw,46vh,420px);flex:none;aspect-ratio:1;margin:auto;border-radius:50%;background:repeating-radial-gradient(#111 0 3px,#2a2a2a 4px 5px);border:1px solid #555;display:grid;place-items:center;box-shadow:0 20px 50px #0006;animation:spin 8s linear infinite paused;scale:.86;transition:scale .5s cubic-bezier(.3,1.6,.5,1)}
 #disc span{width:36%;aspect-ratio:1;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:36px;font-weight:800}
 .play #disc{animation-play-state:running;scale:1}
 @keyframes spin{to{rotate:360deg}}
@@ -42,6 +42,11 @@ body::before{content:"";position:fixed;z-index:1;inset:0 0 auto;height:env(safe-
 .small{font-size:14px}
 p{color:var(--mut);font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#full{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom) + 4vh)}
+#full>*{flex-shrink:0}
+#title{font-size:26px;margin:0 0 3vh}
+#seek{margin:0;height:32px}
+.ctl{margin:4vh 0 0}.ctl button{font-size:36px}.ctl #play{flex-basis:88px;height:88px}
 </style></head><body>
 <main><h1>Музыка</h1>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
@@ -82,9 +87,8 @@ function draw(){
   const li=el('li','',''),b=el('button',t===cur?'cur':'',''),eq=el('span','eq','');
   b.style.animationDelay=Math.min(n,12)*30+'ms';
   eq.append(el('i','',''),el('i','',''),el('i','',''));
-  b.append(el('span','art',clean(t.name)[0]||'♪'),el('span','name',''),eq);
+  b.append(el('span','art',clean(t.name)[0]||'♪'),el('span','name',clean(t.name)),eq);
   b.onclick=()=>{if(cur)hist.push(cur);load(t);open(true)};li.append(b);return li}));
- [...$('list').querySelectorAll('.name')].forEach((e,n)=>ticker(e,clean(s[n].name)));
 }
 function info(){
  const n=cur?clean(cur.name):'';
