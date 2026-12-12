@@ -1,1 +1,1 @@
-{"name":"Мой плеер","short_name":"Плеер","start_url":"./","display":"standalone","background_color":"#14162b","theme_color":"#14162b","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{"name":"Мой плеер","short_name":"Плеер","start_url":"./","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
