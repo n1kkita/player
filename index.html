@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мой плеер</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="claude:search" content="Музыкальный MP3-плеер. Можно выбрать свои аудиофайлы, слушать, искать, перемешивать и повторять треки. Работает на телефоне и компьютере.">
+<style>
+:root{color-scheme:light;--bg:#e8ecf5;--card:#fff;--text:#1c2140;--muted:#626986;--accent:#4b3fd6;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14162b;--card:#21244a;--text:#eef0ff;--muted:#a3a8cc;--accent:#ffc54d;--on:#21244a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14162b;--card:#21244a;--text:#eef0ff;--muted:#a3a8cc;--accent:#ffc54d;--on:#21244a}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+.deck{background:var(--card);border-radius:20px;padding:20px;position:sticky;top:env(safe-area-inset-top,0)}
+h1{font-size:1.25rem;margin:0 0 16px;overflow-wrap:anywhere;min-height:2.8em}
+input[type=range],input[type=search]{width:100%;accent-color:var(--accent)}
+.time{display:flex;justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+button,.pick{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--bg);color:var(--text);cursor:pointer}
+#play,.pick,button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+#play{min-width:110px}
+.pick{display:block;text-align:center;margin:12px 0}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input:focus-visible+.pick,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=search]{box-sizing:border-box;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--muted);background:var(--card);color:var(--text)}
+ul{list-style:none;padding:0}
+li button{width:100%;text-align:left;background:none;border-radius:8px;overflow-wrap:anywhere}
+li button[aria-current=true]{background:var(--card);color:var(--accent);font-weight:700}
+p{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<div class="deck">
+<h1 id="title">Выбери свою музыку</h1>
+<input type="range" id="seek" value="0" max="100" aria-label="Перемотка">
+<div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+<div class="row"><button id="prev" aria-label="Предыдущий">⏮</button><button id="play">Играть</button><button id="next" aria-label="Следующий">⏭</button></div>
+<div class="row"><button id="shuf" aria-pressed="false">Перемешать</button><button id="rep" aria-pressed="false">Повтор трека</button></div>
+</div>
+<input type="file" id="files" accept="audio/*,.mp3" multiple>
+<label class="pick" for="files">Добавить MP3-файлы</label>
+<input type="search" id="q" placeholder="Поиск по названию" aria-label="Поиск">
+<p id="hint">Можно выбрать сразу все треки. Файлы никуда не загружаются, они сохраняются в этом браузере для прослушивания без интернета.</p>
+<ul id="list"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id),a=new Audio();
+let tracks=[],i=-1,shuffle=false,history=[];
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+function load(n){
+ if(!tracks[n])return;
+ i=n;if(a.src)URL.revokeObjectURL(a.src);
+ a.src=URL.createObjectURL(tracks[n].file);
+ $('title').textContent=tracks[n].name;
+ a.play().catch(()=>{});
+ if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:tracks[n].name});
+ draw();
+}
+function step(d){
+ if(!tracks.length)return;
+ if(d<0&&history.length)return load(history.pop());
+ if(i>=0&&d>0)history.push(i);
+ let n=(i+d+tracks.length)%tracks.length;
+ if(shuffle&&d>0&&tracks.length>1)do n=Math.floor(Math.random()*tracks.length);while(n===i);
+ load(n);
+}
+function draw(){
+ const q=$('q').value.toLowerCase();
+ $('list').replaceChildren(...tracks.flatMap((t,n)=>{
+  if(!t.name.toLowerCase().includes(q))return[];
+  const li=document.createElement('li'),b=document.createElement('button');
+  b.textContent=t.name;b.setAttribute('aria-current',n===i);
+  b.onclick=()=>{if(i>=0)history.push(i);load(n)};
+  li.append(b);return[li];
+ }));
+}
+const db=new Promise((ok,no)=>{const r=indexedDB.open('player',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function add(list){
+ const cur=tracks[i];
+ for(const t of list)if(!tracks.some(x=>x.name===t.name))tracks.push(t);
+ tracks.sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true}));
+ i=tracks.indexOf(cur);history=[];
+ if(!cur&&tracks.length)$('title').textContent='Треков: '+tracks.length;
+ draw();
+}
+db.then(d=>{d.transaction('t').objectStore('t').getAll().onsuccess=e=>add(e.target.result)});
+navigator.storage?.persist?.();
+navigator.serviceWorker?.register('sw.js');
+$('files').onchange=e=>{
+ const list=[...e.target.files].map(f=>({file:f,name:f.name.replace(/\.[^.]+$/,'')}));
+ e.target.value='';add(list);
+ db.then(d=>{const x=d.transaction('t','readwrite');list.forEach(t=>x.objectStore('t').put(t));
+  x.onabort=()=>$('hint').textContent='Не удалось сохранить треки: возможно, не хватает места.'});
+};
+const toggle=()=>{if(i<0)return step(1);a.paused?a.play():a.pause()};
+$('play').onclick=toggle;
+$('next').onclick=()=>step(1);
+$('prev').onclick=()=>step(-1);
+$('shuf').onclick=e=>{shuffle=!shuffle;e.target.setAttribute('aria-pressed',shuffle)};
+$('rep').onclick=e=>{a.loop=!a.loop;e.target.setAttribute('aria-pressed',a.loop)};
+$('q').oninput=draw;
+a.onplay=()=>$('play').textContent='Пауза';
+a.onpause=()=>$('play').textContent='Играть';
+a.onended=()=>step(1);
+a.ontimeupdate=()=>{$('cur').textContent=fmt(a.currentTime);$('seek').value=a.currentTime/a.duration*100||0};
+a.onloadedmetadata=()=>$('dur').textContent=fmt(a.duration);
+$('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
+if('mediaSession'in navigator){
+ const m=navigator.mediaSession;
+ m.setActionHandler('play',()=>a.play());
+ m.setActionHandler('pause',()=>a.pause());
+ m.setActionHandler('nexttrack',()=>step(1));
+ m.setActionHandler('previoustrack',()=>step(-1));
+}
+</script>
+</body>
+</html>
