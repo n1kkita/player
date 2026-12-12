@@ -21,7 +21,7 @@ ul{list-style:none;padding:0}
 li button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;padding:9px 0;animation:in .35s both}
 @keyframes in{from{opacity:0;translate:0 10px}}
 .art{flex:none;width:48px;height:48px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-weight:700}
-.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.name span{display:inline-block}
 .eq{display:none;gap:2px;align-items:end;height:16px}.eq i{width:3px;height:100%;background:currentColor;animation:eq .8s infinite alternate;transform-origin:bottom}
 .eq i:nth-child(2){animation-delay:-.5s}.eq i:nth-child(3){animation-delay:-.25s}
 @keyframes eq{from{transform:scaleY(.2)}}
@@ -33,7 +33,9 @@ li .cur{font-weight:700}li .cur .eq{display:flex}body:not(.play) .eq i{animation
 #disc span{width:36%;aspect-ratio:1;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-size:36px;font-weight:800}
 .play #disc{animation-play-state:running;scale:1}
 @keyframes spin{to{rotate:360deg}}
-#title{font-size:22px;text-align:center;overflow-wrap:anywhere;min-height:2.7em;margin:8px 0}
+#title{font-size:22px;text-align:center;margin:24px 0 16px;flex:none}
+#close{display:block;margin-left:auto;width:36px;height:36px;padding:0;border-radius:50%;font-size:15px}
+body::before{content:"";position:fixed;z-index:1;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg)}
 #seek{width:100%;accent-color:var(--fg)}
 .time{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
 .ctl button{background:none;font-size:28px}.ctl #play{background:var(--fg);color:var(--bg);border-radius:50%;flex:0 0 76px;height:76px}
@@ -43,30 +45,35 @@ p{color:var(--mut);font-size:14px}
 </style></head><body>
 <main><h1>Музыка</h1>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
-<div class="row"><button id="all" class="on">Все</button><button id="favs">Избранное</button></div>
 <div class="row"><label>＋ Добавить<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label><button id="mix">⤮ Вперемешку</button></div>
 <p id="info"></p><ul id="list"></ul></main>
 <div id="mini"><div class="art">♪</div><div class="name" id="mname">Ничего не играет</div><button id="mplay" aria-label="Играть или пауза">▶︎</button><button id="mnext" aria-label="Дальше">⏭︎</button></div>
 <section id="full">
-<div class="row"><button id="close">⌄ Закрыть</button></div>
+<button id="close" aria-label="Закрыть">✕</button>
 <div id="disc"><span id="letter">♪</span></div>
-<h2 id="title"></h2>
+<h2 id="title" class="name"></h2>
 <input id="seek" type="range" min="0" max="100" value="0" aria-label="Перемотка">
 <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
 <div class="row ctl"><button id="prev" aria-label="Назад">⏮︎</button><button id="play" aria-label="Играть или пауза">▶︎</button><button id="next" aria-label="Дальше">⏭︎</button></div>
-<div class="row small"><button id="back">−10 с</button><button id="fav">♡</button><button id="fwd">+10 с</button></div>
-<div class="row small"><button id="shuf">Перемешать</button><button id="rep">Повтор: все</button></div>
-<div class="row small"><select id="speed" aria-label="Скорость"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
-<select id="sleep" aria-label="Таймер сна"><option value="0">Таймер сна</option><option value="15">15 мин</option><option value="30">30 мин</option><option value="60">60 мин</option></select></div>
-<div class="row small"><button id="del">Удалить из плеера</button></div>
 </section>
 <script>
 const $=id=>document.getElementById(id),a=new Audio();
-let tracks=[],cur=null,hist=[],onlyFav=false,shuffle=false,mode=0,timer,armed=false;
+let tracks=[],cur=null,hist=[],shuffle=false;
+const clean=n=>n.replace(/^\s*\d{1,3}\s*[-–.]\s+/,'');
+function ticker(box,text){
+ const one=el('span','',text);box.replaceChildren(one);
+ requestAnimationFrame(()=>{
+  const w=one.offsetWidth;
+  if(w<=box.clientWidth||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const run=el('span','',''),a1=el('span','',text),a2=el('span','',text);
+  a1.style.paddingRight=a2.style.paddingRight='48px';run.append(a1,a2);box.replaceChildren(run);
+  run.animate([{transform:'translateX(0)'},{transform:'translateX(-50%)'}],{duration:(w+48)*25,delay:1500,iterations:Infinity});
+ });
+}
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
 const db=new Promise((ok,no)=>{const r=indexedDB.open('player',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const save=fn=>db.then(d=>{const x=d.transaction('t','readwrite');x.onabort=()=>$('info').textContent='Не удалось сохранить: возможно, нет места.';fn(x.objectStore('t'))});
-const shown=()=>{const q=$('q').value.toLowerCase();return tracks.filter(t=>(!onlyFav||t.fav)&&t.name.toLowerCase().includes(q))};
+const shown=()=>{const q=$('q').value.toLowerCase();return tracks.filter(t=>t.name.toLowerCase().includes(q))};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 function draw(){
  const s=shown();
@@ -75,20 +82,19 @@ function draw(){
   const li=el('li','',''),b=el('button',t===cur?'cur':'',''),eq=el('span','eq','');
   b.style.animationDelay=Math.min(n,12)*30+'ms';
   eq.append(el('i','',''),el('i','',''),el('i','',''));
-  b.append(el('span','art',t.name.replace(/^[\d\s.-]+/,'')[0]||'♪'),el('span','name',t.name),el('span','',t.fav?'♥︎':''),eq);
+  b.append(el('span','art',clean(t.name)[0]||'♪'),el('span','name',''),eq);
   b.onclick=()=>{if(cur)hist.push(cur);load(t);open(true)};li.append(b);return li}));
+ [...$('list').querySelectorAll('.name')].forEach((e,n)=>ticker(e,clean(s[n].name)));
 }
 function info(){
- const n=cur?cur.name:'';
- $('title').textContent=n;$('mname').textContent=n||'Ничего не играет';
- $('letter').textContent=n.replace(/^[\d\s.-]+/,'')[0]||'♪';
- $('fav').textContent=cur&&cur.fav?'♥︎':'♡';$('fav').classList.toggle('on',!!(cur&&cur.fav));
- armed=false;$('del').textContent='Удалить из плеера';
+ const n=cur?clean(cur.name):'';
+ ticker($('title'),n);ticker($('mname'),n||'Ничего не играет');
+ $('letter').textContent=n[0]||'♪';
 }
 function load(t){
  cur=t;if(a.src)URL.revokeObjectURL(a.src);
- a.src=URL.createObjectURL(t.file);a.playbackRate=+$('speed').value;a.play().catch(()=>{});
- if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]});
+ a.src=URL.createObjectURL(t.file);a.play().catch(()=>{});
+ if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:clean(t.name),artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]});
  info();draw();
 }
 function step(d){
@@ -104,29 +110,19 @@ function add(list){
 }
 const open=v=>$('full').classList.toggle('open',v);
 const toggle=()=>{if(!cur)return step(1);a.paused?a.play():a.pause()};
-const seek=d=>{if(a.duration)a.currentTime=Math.max(0,Math.min(a.duration,a.currentTime+d))};
-const setShuffle=v=>{shuffle=v;$('shuf').classList.toggle('on',v)};
+const setShuffle=v=>{shuffle=v;$('mix').classList.toggle('on',v)};
 $('files').onchange=e=>{const l=[...e.target.files].map(f=>({name:f.name.replace(/\.[^.]+$/,''),file:f})).filter(t=>!tracks.some(x=>x.name===t.name));e.target.value='';add(l);save(s=>l.forEach(t=>s.put(t)))};
 $('q').oninput=draw;
-for(const id of['all','favs'])$(id).onclick=()=>{onlyFav=id==='favs';$('all').classList.toggle('on',!onlyFav);$('favs').classList.toggle('on',onlyFav);draw()};
-$('mix').onclick=()=>{setShuffle(true);step(1)};
+$('mix').onclick=()=>{setShuffle(!shuffle);if(shuffle)step(1)};
 $('mini').onclick=e=>{if(!e.target.closest('button')&&cur)open(true)};
 $('close').onclick=()=>open(false);
 $('play').onclick=$('mplay').onclick=toggle;
 $('next').onclick=$('mnext').onclick=()=>step(1);
 $('prev').onclick=()=>a.currentTime>3?a.currentTime=0:step(-1);
-$('back').onclick=()=>seek(-10);$('fwd').onclick=()=>seek(10);
-$('shuf').onclick=()=>setShuffle(!shuffle);
-$('rep').onclick=()=>{mode=(mode+1)%3;a.loop=mode===1;$('rep').textContent='Повтор: '+['все','один','выкл'][mode];$('rep').classList.toggle('on',mode===1)};
-$('fav').onclick=()=>{if(!cur)return;cur.fav=!cur.fav;const t=cur;save(s=>s.put(t));info();draw()};
-$('del').onclick=()=>{if(!cur)return;if(!armed){armed=true;$('del').textContent='Нажми ещё раз, чтобы удалить';return}
- const t=cur;a.pause();a.removeAttribute('src');cur=null;tracks=tracks.filter(x=>x!==t);hist=hist.filter(x=>x!==t);save(s=>s.delete(t.name));info();draw();open(false)};
-$('speed').onchange=e=>a.playbackRate=+e.target.value;
-$('sleep').onchange=e=>{clearTimeout(timer);const m=+e.target.value;if(m)timer=setTimeout(()=>{a.pause();e.target.value='0'},m*60000)};
 $('seek').oninput=e=>{if(a.duration)a.currentTime=e.target.value/100*a.duration};
 const state=()=>{const p=!a.paused;document.body.classList.toggle('play',p);$('play').textContent=$('mplay').textContent=p?'⏸︎':'▶︎'};
 a.onplay=a.onpause=state;
-a.onended=()=>{const s=shown();if(mode===2&&!shuffle&&s.indexOf(cur)===s.length-1)return state();step(1)};
+a.onended=()=>step(1);
 a.ontimeupdate=()=>{$('cur').textContent=fmt(a.currentTime);$('seek').value=a.currentTime/a.duration*100||0};
 a.onloadedmetadata=()=>$('dur').textContent=fmt(a.duration);
 if('mediaSession'in navigator){const m=navigator.mediaSession;
