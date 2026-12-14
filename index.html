@@ -48,12 +48,17 @@ p{color:var(--mut);font-size:14px}
 #seek{margin:0;height:32px}
 .ctl{margin:4vh 0 0}.ctl button{font-size:36px}.ctl #play{flex-basis:88px;height:88px}
 #disc span.pic{width:66%}
+li{position:relative;touch-action:pan-y}li button{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+li.drag::before{content:"＋ В очередь";position:absolute;left:0;top:50%;translate:0 -50%;width:100px;font-size:14px;font-weight:700}
+.qn:not(:empty){flex:none;min-width:24px;height:24px;border-radius:12px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:13px}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom) + 100px);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s}#toast.show{opacity:1}
 </style></head><body>
 <main><h1>Музыка</h1>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
 <div class="row"><label>＋ Добавить<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label><button id="mix">⤮ Вперемешку</button></div>
 <p id="info"></p><ul id="list"></ul></main>
 <div id="mini"><div class="art">♪</div><div class="name" id="mname">Ничего не играет</div><button id="mplay" aria-label="Играть или пауза">▶︎</button><button id="mnext" aria-label="Дальше">⏭︎</button></div>
+<div id="toast" role="status"></div>
 <section id="full">
 <button id="close" aria-label="Закрыть">✕</button>
 <div id="disc"><span id="letter">♪</span></div>
@@ -64,7 +69,26 @@ p{color:var(--mut);font-size:14px}
 </section>
 <script>
 const $=id=>document.getElementById(id),a=new Audio();
-let tracks=[],cur=null,hist=[],shuffle=false;
+let tracks=[],cur=null,hist=[],shuffle=false,queue=[],anchor=null,toastTimer;
+function marks(){for(const b of $('list').querySelectorAll('button')){const n=queue.indexOf(b.track);b.querySelector('.qn').textContent=n<0?'':n+1}}
+function toggleQueue(t){
+ const n=queue.indexOf(t);n<0?queue.push(t):queue.splice(n,1);marks();
+ $('toast').textContent=n<0?'Добавлено в очередь':'Убрано из очереди';$('toast').classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1400);
+}
+function swipe(b,t){
+ let x=0,y=0,dx=0,down=false;
+ const end=ok=>{if(!down)return;down=false;b.style.transition=b.style.transform='';b.parentNode.classList.remove('drag');if(ok&&dx>70)toggleQueue(t)};
+ b.onpointerdown=e=>{x=e.clientX;y=e.clientY;dx=0;down=true};
+ b.onpointermove=e=>{
+  if(!down)return;const d=e.clientX-x;
+  if(!dx&&(d<12||d<Math.abs(e.clientY-y)))return;
+  dx=Math.max(1,Math.min(d,110));b.setPointerCapture(e.pointerId);b.parentNode.classList.add('drag');
+  b.style.transition='none';b.style.transform=`translateX(${dx}px)`;
+ };
+ b.onpointerup=()=>end(true);b.onpointercancel=()=>end(false);
+ b.onclick=()=>{if(dx){dx=0;return}if(cur)hist.push(cur);load(t);open(true)};
+}
 const clean=n=>n.replace(/^\s*\d{1,3}\s*[-–.]\s+/,'');
 async function readCover(f){
  const h=new Uint8Array(await f.slice(0,10).arrayBuffer());
@@ -109,7 +133,7 @@ function draw(){
   eq.append(el('i','',''),el('i','',''),el('i','',''));
   const pic=el('span','art',clean(t.name)[0]||'♪');paint(pic,t);
   b.append(pic,el('span','name',clean(t.name)),eq);
-  b.onclick=()=>{if(cur)hist.push(cur);load(t);open(true)};li.append(b);return li}));
+  b.append(el('span','qn',''));b.track=t;li.append(b);swipe(b,t);return li}));marks();
 }
 function info(){
  const n=cur?clean(cur.name):'';
@@ -120,16 +144,17 @@ function info(){
  const t=cur;if(t)cover(t).then(u=>{if(!u||cur!==t)return;paint(m,t);paint($('letter'),t);$('letter').classList.add('pic');
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:n,artwork:[{src:u}]})});
 }
-function load(t){
- cur=t;if(a.src)URL.revokeObjectURL(a.src);
+function load(t,queued){
+ cur=t;if(!queued)anchor=t;if(a.src)URL.revokeObjectURL(a.src);
  a.src=URL.createObjectURL(t.file);a.play().catch(()=>{});
  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:clean(t.name),artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]});
  info();draw();
 }
 function step(d){
+ if(d>0&&queue.length){if(cur)hist.push(cur);return load(queue.shift(),true)}
  let s=shown();if(!s.length)s=tracks;if(!s.length)return;
  if(d<0&&hist.length)return load(hist.pop());
- let i=s.indexOf(cur),n=i<0?0:(i+d+s.length)%s.length;
+ let i=s.indexOf(d>0&&anchor||cur),n=i<0?0:(i+d+s.length)%s.length;
  if(shuffle&&d>0&&s.length>1)do n=Math.random()*s.length|0;while(s[n]===cur);
  if(cur&&d>0)hist.push(cur);load(s[n]);
 }
