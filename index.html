@@ -52,6 +52,8 @@ li{position:relative;touch-action:pan-y}li button{touch-action:pan-y;user-select
 li.drag::before{content:"＋ В очередь";position:absolute;left:0;top:50%;translate:0 -50%;width:100px;font-size:14px;font-weight:700}
 .qn:not(:empty){flex:none;min-width:24px;height:24px;border-radius:12px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-size:13px}
 #toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom) + 100px);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s}#toast.show{opacity:1}
+li.drag.del::before{content:"Удалить";left:auto;right:0;text-align:right;color:#ff453a}
+#toast.show{pointer-events:auto}#toast button{background:none;color:inherit;font-weight:800;text-decoration:underline;padding:0 0 0 10px}
 </style></head><body>
 <main><h1>Музыка</h1>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
@@ -76,18 +78,30 @@ function toggleQueue(t){
  $('toast').textContent=n<0?'Добавлено в очередь':'Убрано из очереди';$('toast').classList.add('show');
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1400);
 }
+const store=t=>save(s=>s.put({name:t.name,file:t.file}));
+function remove(t){
+ tracks=tracks.filter(x=>x!==t);queue=queue.filter(x=>x!==t);hist=hist.filter(x=>x!==t);
+ if(anchor===t)anchor=null;
+ if(cur===t){a.pause();a.removeAttribute('src');cur=null;info();state()}
+ save(s=>s.delete(t.name));draw();
+ const box=$('toast'),u=el('button','','Отменить');
+ u.onclick=()=>{box.classList.remove('show');add([t]);store(t)};
+ box.replaceChildren('Трек удалён ',u);box.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),5000);
+}
 function swipe(b,t){
- let x=0,y=0,dx=0,down=false;
- const end=ok=>{if(!down)return;down=false;b.style.transition=b.style.transform='';b.parentNode.classList.remove('drag');if(ok&&dx>70)toggleQueue(t)};
- b.onpointerdown=e=>{x=e.clientX;y=e.clientY;dx=0;down=true};
+ let x=0,y=0,dx=0,down=false,moved=false;
+ const end=ok=>{if(!down)return;down=false;b.style.transition=b.style.transform='';b.parentNode.classList.remove('drag','del');if(!ok||!moved)return;if(dx>70)toggleQueue(t);else if(dx<-100)remove(t)};
+ b.onpointerdown=e=>{x=e.clientX;y=e.clientY;dx=0;down=true;moved=false};
  b.onpointermove=e=>{
   if(!down)return;const d=e.clientX-x;
-  if(!dx&&(d<12||d<Math.abs(e.clientY-y)))return;
-  dx=Math.max(1,Math.min(d,110));b.setPointerCapture(e.pointerId);b.parentNode.classList.add('drag');
+  if(!moved&&(Math.abs(d)<12||Math.abs(d)<Math.abs(e.clientY-y)))return;
+  moved=true;
+  dx=Math.max(-130,Math.min(d,110));b.parentNode.classList.toggle('del',dx<0);b.setPointerCapture(e.pointerId);b.parentNode.classList.add('drag');
   b.style.transition='none';b.style.transform=`translateX(${dx}px)`;
  };
  b.onpointerup=()=>end(true);b.onpointercancel=()=>end(false);
- b.onclick=()=>{if(dx){dx=0;return}if(cur)hist.push(cur);load(t);open(true)};
+ b.onclick=()=>{if(moved){moved=false;return}if(cur)hist.push(cur);load(t);open(true)};
 }
 const clean=n=>n.replace(/^\s*\d{1,3}\s*[-–.]\s+/,'');
 async function readCover(f){
