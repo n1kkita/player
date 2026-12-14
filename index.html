@@ -165,7 +165,7 @@ function add(list){
 const open=v=>$('full').classList.toggle('open',v);
 const toggle=()=>{if(!cur)return step(1);a.paused?a.play():a.pause()};
 const setShuffle=v=>{shuffle=v;$('mix').classList.toggle('on',v)};
-$('files').onchange=e=>{const l=[...e.target.files].map(f=>({name:f.name.replace(/\.[^.]+$/,''),file:f}));e.target.value='';add(l);info();save(s=>l.forEach(t=>s.put(t)))};
+$('files').onchange=e=>{const l=[...e.target.files].map(f=>({name:f.name.replace(/\.[^.]+$/,''),file:f}));e.target.value='';add(l);info();save(s=>l.forEach(t=>s.put({name:t.name,file:t.file}))).catch(()=>$('info').textContent='Не удалось сохранить треки.')};
 $('q').oninput=draw;
 $('mix').onclick=()=>{setShuffle(!shuffle);if(shuffle)step(1)};
 $('mini').onclick=e=>{if(!e.target.closest('button')&&cur)open(true)};
