@@ -57,12 +57,11 @@ li.drag.del::before{content:"Удалить";left:auto;right:0;text-align:right;
 #chips{display:flex;gap:8px;overflow-x:auto;margin:12px -20px;padding:0 20px;scrollbar-width:none}#chips::-webkit-scrollbar{display:none}
 .chip{flex:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:20px;padding:8px 16px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 li button{-webkit-touch-callout:none}li.drag.del::before{content:attr(data-del)}
-#sheet{position:fixed;inset:0;z-index:5;visibility:hidden;transition:visibility .35s}#sheet.show{visibility:visible}
-#scrim{position:absolute;inset:0;background:#0007;opacity:0;transition:opacity .3s}#sheet.show #scrim{opacity:1}
-#panel{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:auto;max-height:75vh;overflow:auto;background:var(--soft);border-radius:24px 24px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 16px);translate:0 100%;transition:translate .35s cubic-bezier(.3,.9,.3,1)}#sheet.show #panel{translate:0}
-#panel h3{margin:0 0 12px;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#panel button{display:block;width:100%;text-align:left;background:var(--bg);margin-top:8px}#panel button.bad{color:#ff453a}
-.fld{width:100%;border:0;border-radius:12px;background:var(--bg);color:var(--fg);padding:12px 14px;font-size:17px}
+#sheet{position:fixed;inset:0;z-index:5;visibility:hidden;transition:visibility .25s}#sheet.show{visibility:visible}
+#scrim{position:absolute;inset:0;background:#0002;opacity:0;transition:opacity .2s}#sheet.show #scrim{opacity:1}
+#panel{position:fixed;width:min(270px,calc(100vw - 24px));max-height:50vh;overflow:auto;background:var(--soft);border-radius:16px;padding:6px;box-shadow:0 12px 40px #0006;opacity:0;scale:.88;transition:opacity .15s,scale .22s cubic-bezier(.3,1.5,.5,1)}#sheet.show #panel{opacity:1;scale:1}
+#panel button{display:block;width:100%;text-align:left;background:none;border-radius:10px;padding:12px 14px}#panel button:active{background:var(--bg)}#panel button.bad{color:#ff453a}
+.fld{width:100%;border:0;border-radius:10px;margin-bottom:4px;background:var(--bg);color:var(--fg);padding:12px 14px;font-size:17px}
 </style></head><body>
 <main><h1>Музыка</h1>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
@@ -106,7 +105,7 @@ function swipe(b,t){
  let x=0,y=0,dx=0,down=false,moved=false,hold;
  const end=ok=>{if(!down)return;down=false;b.style.transition=b.style.transform='';b.parentNode.classList.remove('drag','del');if(!ok||!moved)return;if(dx>70)toggleQueue(t);else if(dx<-100)view?unlist(view,t):remove(t)};
  b.onpointerdown=e=>{x=e.clientX;y=e.clientY;dx=0;down=true;moved=false;clearTimeout(hold);
-  hold=setTimeout(()=>{down=false;moved=true;b.style.transition=b.style.transform='';b.parentNode.classList.remove('drag','del');trackMenu(t)},500)};
+  hold=setTimeout(()=>{down=false;moved=true;b.style.transition=b.style.transform='';b.parentNode.classList.remove('drag','del');trackMenu(t,b)},500)};
  b.oncontextmenu=e=>e.preventDefault();
  b.onpointermove=e=>{
   if(!down)return;const d=e.clientX-x;if(Math.abs(d)>10||Math.abs(e.clientY-y)>10)clearTimeout(hold);
@@ -212,46 +211,53 @@ function unlist(p,t){
  p.tracks.splice(i,1);savePl(p);draw();
  toastUndo('Убрано из плейлиста',()=>{p.tracks.splice(i,0,t.name);savePl(p);draw()});
 }
-let sheetAt=0;
+let sheetAt=0,anc=null;
 const closeSheet=()=>$('sheet').classList.remove('show');
-function sheet(title,rows,field){
- const P=$('panel');P.replaceChildren(el('h3','',title));let inp;
+function place(){
+ const P=$('panel'),w=P.offsetWidth,h=P.offsetHeight,r=(anc||document.body).getBoundingClientRect();
+ const up=r.bottom+6+h>innerHeight-12&&r.top-h-6>12;
+ P.style.left=Math.max(12,Math.min(r.left+16,innerWidth-w-12))+'px';
+ P.style.top=(up?r.top-h-6:Math.max(12,Math.min(r.bottom+6,innerHeight-h-12)))+'px';
+ P.style.transformOrigin=(up?'bottom':'top')+' left';
+}
+function sheet(rows,field){
+ const P=$('panel');P.replaceChildren();let inp;
  if(field){inp=document.createElement('input');inp.className='fld';inp.placeholder=field.ph;inp.value=field.val||'';inp.maxLength=40;P.append(inp)}
- for(const r of rows){const b=el('button',(r.on?'on ':'')+(r.bad?'bad':''),r.t);b.onclick=()=>r.fn(inp&&inp.value.trim());P.append(b)}
- $('sheet').classList.add('show');sheetAt=Date.now();
+ for(const r of rows){const b=el('button',r.bad?'bad':'',r.t);b.onclick=()=>r.fn(inp&&inp.value.trim());P.append(b)}
+ const S=$('sheet');if(!S.classList.contains('show')){S.classList.add('show');sheetAt=Date.now()}
+ place();
 }
 $('scrim').onclick=()=>{if(Date.now()-sheetAt>400)closeSheet()};
-function trackMenu(t){
- const rows=[{t:'＋ Добавить в плейлист',fn:()=>picker(t)},{t:'⏭︎ Играть следующим',fn:()=>{if(!queue.includes(t))toggleQueue(t);closeSheet()}}];
- if(view)rows.push({t:'Убрать из «'+view.name+'»',bad:1,fn:()=>{closeSheet();unlist(view,t)}});
- rows.push({t:'Отмена',fn:closeSheet});sheet(clean(t.name),rows);
+function trackMenu(t,b){
+ anc=b;const rows=[{t:'＋ Добавить в плейлист',fn:()=>picker(t)}];
+ if(view)rows.push({t:'Убрать из плейлиста',bad:1,fn:()=>{closeSheet();unlist(view,t)}});
+ sheet(rows);
 }
 function picker(t){
- const rows=playlists.map(p=>{const has=p.tracks.includes(t.name);return{t:(has?'✓ ':'')+p.name,on:has,fn:()=>{
-  has?p.tracks.splice(p.tracks.indexOf(t.name),1):p.tracks.push(t.name);savePl(p);if(view===p)draw();picker(t)}}});
- rows.push({t:'＋ Новый плейлист',fn:()=>namer(t)},{t:'Готово',fn:closeSheet});
- sheet('Плейлисты',rows);
+ const rows=playlists.map(p=>({t:(p.tracks.includes(t.name)?'✓ ':'')+p.name,fn:()=>{
+  if(!p.tracks.includes(t.name)){p.tracks.push(t.name);savePl(p);if(view===p)draw()}closeSheet()}}));
+ rows.push({t:'＋ Новый плейлист',fn:()=>namer(t)});sheet(rows);
 }
 function namer(t,p){
  const fresh=!p;
- sheet(fresh?'Новый плейлист':'Переименовать',[{t:fresh?'Создать':'Сохранить',fn:v=>{
-  if(!v)return;
-  if(fresh){p={id:Date.now(),name:v,tracks:t?[t.name]:[]};playlists.push(p);if(!t)view=p}else p.name=v;
-  savePl(p);closeSheet();chips();draw()}},{t:'Отмена',fn:closeSheet}],{ph:'Название',val:p?p.name:''});
+ sheet([{t:fresh?'Создать':'Сохранить',fn:v=>{
+  if(fresh){p={id:Date.now(),name:v||'Плейлист '+(playlists.length+1),tracks:t?[t.name]:[]};playlists.push(p);if(!t)view=p}
+  else if(v)p.name=v;else return;
+  savePl(p);closeSheet();chips();draw()}}],{ph:fresh?'Название (необязательно)':'Название',val:p?p.name:''});
 }
 function plMenu(p,sure){
- sheet(p.name,sure?[{t:'Да, удалить плейлист',bad:1,fn:()=>{
-   playlists=playlists.filter(x=>x!==p);save(x=>x.delete(p.id),'p');if(view===p)view=null;closeSheet();chips();draw()}},{t:'Отмена',fn:closeSheet}]
-  :[{t:'Переименовать',fn:()=>namer(null,p)},{t:'Удалить плейлист',bad:1,fn:()=>plMenu(p,true)},{t:'Отмена',fn:closeSheet}]);
+ sheet(sure?[{t:'Да, удалить плейлист',bad:1,fn:()=>{
+   playlists=playlists.filter(x=>x!==p);save(x=>x.delete(p.id),'p');if(view===p)view=null;closeSheet();chips();draw()}}]
+  :[{t:'Переименовать',fn:()=>namer(null,p)},{t:'Удалить плейлист',bad:1,fn:()=>plMenu(p,true)}]);
 }
 const setView=p=>{view=p;chips();draw()};
 function chips(){
  const mk=(text,on,fn,p)=>{
   const b=el('button','chip'+(on?' on':''),text);let h;
-  b.onclick=()=>{if(held){held=false;return}fn()};b.oncontextmenu=e=>e.preventDefault();
-  if(p){b.onpointerdown=()=>{held=false;h=setTimeout(()=>{held=true;plMenu(p)},500)};b.onpointerup=b.onpointercancel=()=>clearTimeout(h)}
+  b.onclick=()=>{if(held){held=false;return}fn(b)};b.oncontextmenu=e=>e.preventDefault();
+  if(p){b.onpointerdown=()=>{held=false;h=setTimeout(()=>{held=true;anc=b;plMenu(p)},500)};b.onpointerup=b.onpointercancel=()=>clearTimeout(h)}
   return b};
- $('chips').replaceChildren(mk('Все',!view,()=>setView(null)),...playlists.map(p=>mk(p.name,view===p,()=>setView(p),p)),mk('＋',false,()=>namer()));
+ $('chips').replaceChildren(mk('Все',!view,()=>setView(null)),...playlists.map(p=>mk(p.name,view===p,()=>setView(p),p)),mk('＋',false,b=>{anc=b;namer()}));
 }
 db.then(d=>d.transaction('p').objectStore('p').getAll().onsuccess=e=>{playlists=e.target.result;chips();draw()});
 $('files').onchange=e=>{const l=[...e.target.files].map(f=>({name:f.name.replace(/\.[^.]+$/,''),file:f}));e.target.value='';add(l);info();save(s=>l.forEach(t=>s.put({name:t.name,file:t.file}))).catch(()=>$('info').textContent='Не удалось сохранить треки.')};
