@@ -200,6 +200,10 @@ const open=v=>$('full').classList.toggle('open',v);
 const toggle=()=>{if(!cur)return step(1);a.paused?a.play():a.pause()};
 const setShuffle=v=>{shuffle=v;played=new Set(cur?[cur]:[]);$('mix').classList.toggle('on',v)};
 const savePl=p=>save(x=>x.put({id:p.id,name:p.name,tracks:p.tracks}),'p');
+function note(text){
+ const box=$('toast');box.textContent=text;box.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2000);
+}
 function toastUndo(text,fn){
  const box=$('toast'),u=el('button','','Отменить');
  u.onclick=()=>{box.classList.remove('show');fn()};
@@ -235,7 +239,9 @@ function trackMenu(t,b){
 }
 function picker(t){
  const rows=playlists.map(p=>({t:(p.tracks.includes(t.name)?'✓ ':'')+p.name,fn:()=>{
-  if(!p.tracks.includes(t.name)){p.tracks.push(t.name);savePl(p);if(view===p)draw()}closeSheet()}}));
+  const has=p.tracks.includes(t.name);
+  if(!has){p.tracks.push(t.name);savePl(p);if(view===p)draw()}
+  closeSheet();note(has?'Уже в «'+p.name+'»':'Трек добавлен в «'+p.name+'»')}}));
  rows.push({t:'＋ Новый плейлист',fn:()=>namer(t)});sheet(rows);
 }
 function namer(t,p){
@@ -243,7 +249,7 @@ function namer(t,p){
  sheet([{t:fresh?'Создать':'Сохранить',fn:v=>{
   if(fresh){p={id:Date.now(),name:v||'Плейлист '+(playlists.length+1),tracks:t?[t.name]:[]};playlists.push(p);if(!t)view=p}
   else if(v)p.name=v;else return;
-  savePl(p);closeSheet();chips();draw()}}],{ph:fresh?'Название (необязательно)':'Название',val:p?p.name:''});
+  savePl(p);closeSheet();chips();draw();if(fresh&&t)note('Трек добавлен в «'+p.name+'»')}}],{ph:fresh?'Название (необязательно)':'Название',val:p?p.name:''});
 }
 function plMenu(p,sure){
  sheet(sure?[{t:'Да, удалить плейлист',bad:1,fn:()=>{
