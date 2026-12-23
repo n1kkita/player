@@ -4,7 +4,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Мой плеер</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <style>
-@property --tint{syntax:'<color>';inherits:true;initial-value:#808080}
+@property --c1{syntax:'<color>';inherits:true;initial-value:#808080}
+@property --c2{syntax:'<color>';inherits:true;initial-value:#808080}
+@property --c3{syntax:'<color>';inherits:true;initial-value:#808080}
+@property --c4{syntax:'<color>';inherits:true;initial-value:#808080}
 :root{color-scheme:light dark;--bg:#fff;--fg:#000;--mut:#6b6b70;--soft:#f0f0f2;--line:#0000001f;--glass:#ffffffd0;--out:cubic-bezier(.2,.9,.25,1);--pop:cubic-bezier(.3,1.6,.5,1)}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--mut:#98989e;--soft:#1c1c1e;--line:#ffffff2e;--glass:#1c1c1ed0}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -66,8 +69,22 @@ li.drag.hit::before{opacity:1;scale:1.06}
 .pp .ic:last-child,.play .pp .ic:first-child{opacity:0;scale:.4;rotate:-60deg}.play .pp .ic:first-child{rotate:60deg}.play .pp .ic:last-child{opacity:1;scale:1;rotate:0deg}
 
 /* Большой плеер */
-#full{--tint:var(--soft);position:fixed;inset:0;z-index:2;max-width:560px;margin:auto;display:flex;flex-direction:column;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + 4vh);overflow:hidden auto;overscroll-behavior:contain;translate:0 105%;visibility:hidden;transition:translate .5s var(--out),visibility .5s,--tint .8s}
-@supports(color:color-mix(in srgb,red,red)){#full{background:linear-gradient(color-mix(in srgb,var(--tint) 50%,var(--bg)),var(--bg) 78%) var(--bg)}}
+#full{--c1:#8e8e93;--c2:#b4b4ba;--c3:#6c6c72;--c4:#a0a0a6;position:fixed;inset:0;z-index:2;max-width:560px;margin:auto;display:flex;flex-direction:column;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + 4vh);overflow:hidden auto;overscroll-behavior:contain;translate:0 105%;visibility:hidden;transition:translate .5s var(--out),visibility .5s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}
+/* Живой фон: пятна цветов обложки плавают за пластинкой. Двигается только transform, без фильтров, чтобы телефон не грелся */
+#aura{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--c1)}
+#aura i{position:absolute;width:170%;aspect-ratio:1;border-radius:50%;will-change:transform;animation:12s ease-in-out infinite alternate paused}
+#full.open #aura i{animation-play-state:running}
+#aura i:nth-child(1){left:-85%;top:-25%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f1}
+#aura i:nth-child(2){right:-85%;top:5%;background:radial-gradient(closest-side,var(--c3),transparent);animation-name:f2;animation-duration:15s}
+#aura i:nth-child(3){left:-70%;bottom:-30%;background:radial-gradient(closest-side,var(--c4),transparent);animation-name:f3;animation-duration:10s}
+#aura i:nth-child(4){right:-80%;bottom:-35%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f4;animation-duration:17s}
+#aura::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.42}
+/* Книзу цвет растворяется в фоне темы */
+#aura::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(transparent 38%,var(--bg) 84%)}
+@keyframes f1{to{transform:translate(50%,30%) scale(1.25)}}
+@keyframes f2{to{transform:translate(-45%,-28%) scale(.8)}}
+@keyframes f3{to{transform:translate(45%,-35%) scale(1.2)}}
+@keyframes f4{to{transform:translate(-40%,-25%) scale(1.3)}}
 #full.open{translate:0;visibility:visible}
 #full>*{flex-shrink:0}
 #grab{display:flex;justify-content:center;position:relative;height:44px;cursor:grab}
@@ -93,7 +110,7 @@ li.drag.hit::before{opacity:1;scale:1.06}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--fg);transition:scale .25s var(--pop)}
 #seek:active::-webkit-slider-thumb{scale:1.6}
 #seek::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}#seek::-moz-range-progress{height:6px;border-radius:3px;background:var(--fg)}#seek::-moz-range-thumb{width:16px;height:16px;border:0;background:var(--fg)}
-.time{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.time{display:flex;justify-content:space-between;opacity:.8;font-size:13px;font-variant-numeric:tabular-nums}
 .ctl{margin:4vh 0 0}.ctl button{flex:1;display:grid;place-items:center;background:none;font-size:32px}
 .ctl #play{background:var(--fg);color:var(--bg);border-radius:50%;flex:0 0 88px;height:88px;padding:0}
 
@@ -125,6 +142,7 @@ li.drag.hit::before{opacity:1;scale:1.06}
 <div id="mini"><div class="art">♪</div><div class="name" id="mname">Ничего не играет</div><button id="mplay" class="pp" aria-label="Играть"><svg class="ic"><use href="#i-play"/></svg><svg class="ic"><use href="#i-pause"/></svg></button><button id="mnext" aria-label="Дальше"><svg class="ic"><use href="#i-next"/></svg></button><i id="mbar"></i></div>
 <div id="toast" role="status"></div>
 <section id="full" aria-label="Сейчас играет">
+<div id="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="grab"><button id="close" class="round" aria-label="Закрыть"><svg class="ic ln"><use href="#i-down"/></svg></button></div>
 <div id="disc"><div id="vinyl"><span id="letter">♪</span></div><i id="shine"></i>
 <svg id="arm" viewBox="0 0 100 100" aria-hidden="true"><path d="M95.500 7v50l-1.500 6" fill="none" stroke="#0005" stroke-width="2"/><rect x="91.500" y="-3" width="5" height="6" rx="1.200" fill="#77777c"/><circle cx="94" cy="6" r="4.600" fill="#8e8e93"/><circle cx="94" cy="6" r="2.600" fill="#e8e8ec"/><path d="M94 6v52" stroke="#77777c" stroke-width="2.200"/><path d="M93.700 6v52" stroke="#e8e8ec" stroke-width="1.200"/><rect x="92" y="56" width="4" height="8" rx="1" fill="#e8e8ec" stroke="#77777c" stroke-width=".5"/></svg></div>
@@ -195,13 +213,25 @@ async function readCover(f){
  return'';
 }
 const cover=t=>t.art||(t.art=readCover(t.file).catch(()=>'').then(u=>t.url=u));
-// Главный цвет обложки для фона большого плеера
+// Четыре цвета обложки для живого фона: самые заметные оттенки, а если их мало, то соседние с главным
 const tint=t=>t.tint||(t.tint=cover(t).then(async u=>{
- if(!u)return'';const i=new Image();i.src=u;await i.decode();
- const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.drawImage(i,0,0,12,12);
- const d=x.getImageData(0,0,12,12).data,sum=[0,0,0];let all=0;
- for(let k=0;k<d.length;k+=4){const w=Math.max(d[k],d[k+1],d[k+2])-Math.min(d[k],d[k+1],d[k+2])+8;all+=w;for(let j=0;j<3;j++)sum[j]+=d[k+j]*w}
- return`rgb(${sum.map(v=>Math.round(v/all))})`}).catch(()=>''));
+ if(!u)return[];const i=new Image();i.src=u;await i.decode();
+ const N=24,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.drawImage(i,0,0,N,N);
+ const d=x.getImageData(0,0,N,N).data,bins=Array.from({length:18},()=>({w:0,h:0,s:0,l:0}));let light=0,all=0;
+ for(let k=0;k<d.length;k+=4){
+  const[r,g,b]=[d[k]/255,d[k+1]/255,d[k+2]/255],mx=Math.max(r,g,b),mn=Math.min(r,g,b),w=mx-mn,l=(mx+mn)/2;light+=l;
+  if(w<.08)continue;
+  const h=((mx===r?(g-b)/w:mx===g?(b-r)/w+2:(r-g)/w+4)*60+360)%360,q=bins[h/20|0];
+  q.w+=w;q.h+=h*w;q.s+=w/(1-Math.abs(2*l-1))*w;q.l+=l*w;all+=w}
+ const hsl=(h,s,l)=>`hsl(${Math.round((h+360)%360)} ${Math.round(s*100)}% ${Math.round(Math.min(.66,Math.max(.36,l))*100)}%)`;
+ if(all<N*N*.02){const l=light/N/N;return[0,.12,-.12,.2].map(v=>hsl(0,0,l+v))}
+ const top=[];
+ for(const q of bins.filter(q=>q.w>all*.05).sort((a,b)=>b.w-a.w)){
+  const n={h:q.h/q.w,s:Math.min(1,q.s/q.w),l:q.l/q.w};
+  if(top.length<4&&top.every(o=>{const g=Math.abs(o.h-n.h);return Math.min(g,360-g)>=24}))top.push(n)}
+ const m=top[0];
+ for(const[h,l]of[[32,.1],[-32,-.1],[14,.2]])if(top.length<4)top.push({h:m.h+h,s:m.s,l:m.l+l});
+ return top.map(o=>hsl(o.h,o.s,o.l))}).catch(()=>[]));
 function paint(box,t){
  const put=u=>{if(u){box.textContent='';box.style.background=`url(${u}) center/cover`}};
  if(t)t.url?put(t.url):cover(t).then(put);
@@ -246,7 +276,7 @@ function info(){
  $('letter').textContent=n[0]||'♪';
  const m=document.querySelector('#mini .art');m.textContent='♪';m.style.background=$('letter').style.background='';
  $('disc').classList.remove('pic');
- const t=cur;(t?tint(t):Promise.resolve('')).then(c=>{if(cur===t)$('full').style.setProperty('--tint',c||'var(--soft)')});
+ const t=cur;(t?tint(t):Promise.resolve([])).then(c=>{if(cur===t)for(let k=0;k<4;k++)c[k]?$('full').style.setProperty('--c'+(k+1),c[k]):$('full').style.removeProperty('--c'+(k+1))});
  if(t)cover(t).then(u=>{if(!u||cur!==t)return;paint(m,t);paint($('letter'),t);$('disc').classList.add('pic');
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:n,artwork:[{src:u}]})});
 }
