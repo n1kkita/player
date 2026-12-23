@@ -71,18 +71,16 @@ li.drag.hit::before{opacity:1;scale:1.06}
 .pp .ic:last-child,.play .pp .ic:first-child{opacity:0;scale:.4;rotate:-60deg}.play .pp .ic:first-child{rotate:60deg}.play .pp .ic:last-child{opacity:1;scale:1;rotate:0deg}
 
 /* Большой плеер */
-#glow,#mini{--c1:#8e8e93;--c2:#b4b4ba;--c3:#6c6c72;--c4:#a0a0a6;--top:clamp(0px,90px - env(safe-area-inset-top)*9,90px)}
+#mini{--c1:#8e8e93;--c2:#b4b4ba;--c3:#6c6c72;--c4:#a0a0a6;}
 #full{position:fixed;inset:0;z-index:2;max-width:560px;margin:auto;display:flex;flex-direction:column;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + max(4vh,14vh - 40px));overflow:hidden auto;overscroll-behavior:contain;translate:0 105%;visibility:hidden;transition:translate .5s var(--out),visibility .5s}
-/* Живой фон списка и панели: плавают пятна цветов обложки. Двигается только transform, без фильтров, чтобы телефон не грелся */
+/* Живой фон нижней панели: плавают пятна цветов обложки. Двигается только transform, без фильтров, чтобы телефон не грелся */
 .aura{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--c1)}
 .aura i{position:absolute;width:170%;aspect-ratio:1;border-radius:50%;will-change:transform;animation:12s ease-in-out infinite alternate paused}
-.lit:not(.big) :is(#glow,#mini) .aura i{animation-play-state:running}
+.lit:not(.big) #mini .aura i{animation-play-state:running}
 .aura i:nth-child(1){left:-85%;top:-25%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f1}
 .aura i:nth-child(2){right:-85%;top:5%;background:radial-gradient(closest-side,var(--c3),transparent);animation-name:f2;animation-duration:15s}
 .aura i:nth-child(3){left:-70%;bottom:-30%;background:radial-gradient(closest-side,var(--c4),transparent);animation-name:f3;animation-duration:10s}
 .aura::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.42}
-/* Цвет растворяется книзу, а сверху только если строка состояния отдельная: --top тогда 90px, иначе 0 */
-.aura::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(var(--bg),transparent var(--top)),linear-gradient(transparent,var(--bg) 92%)}
 /* Волны внизу: маленький холст, растянутый на экран, поэтому мягкий без фильтров */
 .waves{position:absolute;inset:auto 0 0;height:calc(20vh + env(safe-area-inset-bottom));z-index:-1;pointer-events:none}
 .waves canvas{display:block;width:100%;height:100%}
@@ -98,8 +96,6 @@ li.drag.hit::before{opacity:1;scale:1.06}
 #close{position:absolute;right:-8px;top:0;background:none;font-size:22px}
 #disc{position:relative;width:min(84vw,46vh,420px);aspect-ratio:1;margin:auto;border-radius:50%;box-shadow:0 20px 50px #0006;scale:.88;transition:scale .6s var(--pop);cursor:grab}
 .play #disc{scale:1}
-/* Волны вокруг пластинки: холст в 1.9 раза шире неё */
-#ring{position:absolute;inset:-45%;width:190%;height:190%;z-index:-1;pointer-events:none}
 #vinyl{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(#0e0e0f 0 3px,#232325 4px 5px);border:1px solid #4a4a4d;display:grid;place-items:center;animation:spin 8s linear infinite paused}
 .play #vinyl{animation-play-state:running}
 @keyframes spin{to{rotate:360deg}}
@@ -123,12 +119,11 @@ li.drag.hit::before{opacity:1;scale:1.06}
 .ctl #play{background:var(--fg);color:var(--bg);border-radius:50%;flex:0 0 88px;height:88px;padding:0}
 
 /* Те же цвета в окне списка и на нижней панели */
-#glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}.lit #glow{opacity:1}
-#glow .aura{bottom:35%}#glow .aura::after{opacity:.55}
+#glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1s}.lit #glow{opacity:1}
 #glow .waves{height:calc(28vh + env(safe-area-inset-bottom));opacity:.8}
 #mini{transition:box-shadow 1s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}
 #mini .aura{border-radius:inherit;opacity:0;transition:opacity 1s}.lit #mini .aura{opacity:1}
-#mini .aura::before{background:none;border:1px solid #ffffff30;border-radius:inherit}
+#mini .aura::before{content:"";position:absolute;z-index:1;inset:0;border:1px solid #ffffff30;border-radius:inherit}
 #mini .aura i{width:95%;inset:auto;top:50%;margin-top:-47.5%;animation-duration:7s}
 #mini .aura i:nth-child(1){left:-45%}#mini .aura i:nth-child(2){right:-45%;animation-duration:9s}#mini .aura i:nth-child(3){left:5%;animation-duration:6s;animation-name:f2}
 .lit #mini{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -154,7 +149,7 @@ li.drag.hit::before{opacity:1;scale:1.06}
 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.200A3.900 3.900 0 0 1 17.500 18M12 11.500V20M9 17l3 3 3-3"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
 </svg>
-<div id="glow" aria-hidden="true"><div class="aura"><i></i><i></i></div><div class="waves"><canvas width="96" height="64"></canvas></div></div>
+<div id="glow" aria-hidden="true"><div class="waves"><canvas width="96" height="64"></canvas></div></div>
 <main><header><h1>Музыка</h1><button id="syncb" class="round" aria-label="Google Drive" title="Google Drive"><svg class="ic ln"><use href="#i-cloud"/></svg></button></header>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
 <div id="chips"></div>
@@ -165,7 +160,7 @@ li.drag.hit::before{opacity:1;scale:1.06}
 <section id="full" aria-label="Сейчас играет">
 <div class="waves" aria-hidden="true"><canvas width="96" height="64"></canvas></div>
 <div id="grab"><button id="close" class="round" aria-label="Закрыть"><svg class="ic ln"><use href="#i-down"/></svg></button></div>
-<div id="disc"><canvas id="ring" width="96" height="96" aria-hidden="true"></canvas><div id="vinyl"><span id="letter">♪</span></div><i id="shine"></i>
+<div id="disc"><div id="vinyl"><span id="letter">♪</span></div><i id="shine"></i>
 <svg id="arm" viewBox="0 0 100 100" aria-hidden="true"><path d="M95.500 7v50l-1.500 6" fill="none" stroke="#0005" stroke-width="2"/><rect x="91.500" y="-3" width="5" height="6" rx="1.200" fill="#77777c"/><circle cx="94" cy="6" r="4.600" fill="#8e8e93"/><circle cx="94" cy="6" r="2.600" fill="#e8e8ec"/><path d="M94 6v52" stroke="#77777c" stroke-width="2.200"/><path d="M93.700 6v52" stroke="#e8e8ec" stroke-width="1.200"/><rect x="92" y="56" width="4" height="8" rx="1" fill="#e8e8ec" stroke="#77777c" stroke-width=".5"/></svg></div>
 <h2 id="title" class="name"></h2>
 <input id="seek" type="range" min="0" max="100" step=".1" value="0" aria-label="Перемотка">
@@ -298,7 +293,7 @@ function info(){
  const m=document.querySelector('#mini .art');m.textContent='♪';m.style.background=$('letter').style.background='';
  $('disc').classList.remove('pic');
  const t=cur;(t?tint(t):Promise.resolve([])).then(c=>{if(cur!==t)return;document.body.classList.toggle('lit',!!t);
-  if(t)for(const id of['glow','mini'])for(let k=1;k<5;k++)c[k-1]?$(id).style.setProperty('--c'+k,c[k-1]):$(id).style.removeProperty('--c'+k);if(t)setWaves(c)});
+  if(t)for(let k=1;k<5;k++)c[k-1]?$('mini').style.setProperty('--c'+k,c[k-1]):$('mini').style.removeProperty('--c'+k);if(t)setWaves(c)});
  if(t)cover(t).then(u=>{if(!u||cur!==t)return;paint(m,t);paint($('letter'),t);$('disc').classList.add('pic');
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:n,artwork:[{src:u}]})});
 }
@@ -331,7 +326,7 @@ function add(list){
 let moved=-1e4;
 const open=v=>{moved=performance.now();$('full').classList.toggle('open',v);document.body.classList.toggle('big',v)};
 // Волны: три слоя считаются по точкам на холсте 96×64, 30 кадров в секунду
-const GREY=['#8e8e93','#b4b4ba','#6c6c72','#a0a0a6'],pads=['#ring','#glow .waves canvas','#full .waves canvas'].map(q=>document.querySelector(q).getContext('2d'));
+const GREY=['#8e8e93','#b4b4ba','#6c6c72','#a0a0a6'],pads=['#full .waves canvas','#glow .waves canvas'].map(q=>document.querySelector(q).getContext('2d'));
 const rgb=c=>{const x=pads[0];x.fillStyle=c;const n=parseInt(x.fillStyle.slice(1),16);return[n>>16,n>>8&255,n&255]};
 let goal=GREY.map(rgb),now4=goal.map(c=>[...c]),waving=false,frameAt=0;
 function drawWaves(x,t){
@@ -350,30 +345,13 @@ function drawWaves(x,t){
  }
  x.putImageData(im,0,0);
 }
-// То же по кругу: гребень задаёт радиус, внутри пластинки точки не нужны
-const RN=96,polar=Array.from({length:RN*RN},(_,o)=>{const x=((o%RN+.5)/RN-.5)*3.8,y=(((o/RN|0)+.5)/RN-.5)*3.8;return[Math.hypot(x,y),Math.atan2(y,x)]});
-function drawRing(x,t){
- const im=x.createImageData(RN,RN),d=im.data,set=[[0,2,1.4,.45,2,.9,.5],[1,3,1.29,.55,3,-.7,.7],[0,1,1.16,.75,4,.8,.9]];
- for(let o=0;o<RN*RN;o++){
-  const[rad,th]=polar[o];if(rad<.92||rad>1.9)continue;
-  let R=0,G=0,B=0,al=0;
-  for(let k=0;k<3;k++){
-   const[p,q,base,op,n,v,tide]=set[k];
-   const y=base+.075*Math.sin(th*n+t*v+k*2)+.04*Math.sin(th*(n+2)-t*v*1.3+k)+.05*Math.sin(t*tide*2+k*2.1);
-   let e=Math.min(1,Math.max(0,(y-rad+.2)/.42));if(!e)continue;e=e*e*(3-2*e)*op;
-   const m=.5+.5*Math.sin(th+t*v*.5+k*1.7),P=now4[p],Q=now4[q];
-   R=(P[0]+(Q[0]-P[0])*m)*e+R*(1-e);G=(P[1]+(Q[1]-P[1])*m)*e+G*(1-e);B=(P[2]+(Q[2]-P[2])*m)*e+B*(1-e);al=e+al*(1-e)}
-  if(al){d[o*4]=R/al;d[o*4+1]=G/al;d[o*4+2]=B/al;d[o*4+3]=al*255}
- }
- x.putImageData(im,0,0);
-}
 function wave(ts){
  if(!cur){waving=false;return}
  if(!calm.matches)requestAnimationFrame(wave);else waving=false;
  if(ts-frameAt<30&&!calm.matches)return;frameAt=ts;
  for(let k=0;k<4;k++)for(let j=0;j<3;j++)now4[k][j]+=(goal[k][j]-now4[k][j])*(calm.matches?1:.08);
  const big=document.body.classList.contains('big'),both=calm.matches||ts-moved<700;
- if(big||both){drawRing(pads[0],ts/1000);drawWaves(pads[2],ts/1000)};if(!big||both)drawWaves(pads[1],ts/1000);
+ if(big||both)drawWaves(pads[0],ts/1000);;if(!big||both)drawWaves(pads[1],ts/1000);
 }
 const setWaves=c=>{goal=GREY.map((g,k)=>rgb(c[k]||g));if(!waving){waving=true;requestAnimationFrame(wave)}};
 const toggle=()=>{if(!cur)return step(1);a.paused?a.play():a.pause()};
