@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Плеер">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Мой плеер</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <style>
 @property --c1{syntax:'<color>';inherits:true;initial-value:#808080}
@@ -12,7 +12,9 @@
 @media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--mut:#98989e;--soft:#1c1c1e;--line:#ffffff2e;--glass:#1c1c1ed0}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.35 -apple-system,system-ui,sans-serif}
-body::before{content:"";position:fixed;z-index:1;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg)}
+/* Под часами iPhone: размытие для списка, а в светлой теме ещё лёгкая тень, потому что часы белые */
+body::before{content:"";position:fixed;z-index:3;inset:0 0 auto;height:env(safe-area-inset-top);pointer-events:none;background:linear-gradient(#0007,#0002);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+@media(prefers-color-scheme:dark){body::before{background:none}}
 main{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 110px)}
 p{color:var(--mut);font-size:14px}
 button,label,input{font:inherit;color:inherit}
@@ -69,29 +71,23 @@ li.drag.hit::before{opacity:1;scale:1.06}
 .pp .ic:last-child,.play .pp .ic:first-child{opacity:0;scale:.4;rotate:-60deg}.play .pp .ic:first-child{rotate:60deg}.play .pp .ic:last-child{opacity:1;scale:1;rotate:0deg}
 
 /* Большой плеер */
-#full{--c1:#8e8e93;--c2:#b4b4ba;--c3:#6c6c72;--c4:#a0a0a6;position:fixed;inset:0;z-index:2;max-width:560px;margin:auto;display:flex;flex-direction:column;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + max(4vh,14vh - 40px));overflow:hidden auto;overscroll-behavior:contain;translate:0 105%;visibility:hidden;transition:translate .5s var(--out),visibility .5s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}
+#full,#glow,#mini{--c1:#8e8e93;--c2:#b4b4ba;--c3:#6c6c72;--c4:#a0a0a6;--top:clamp(0px,90px - env(safe-area-inset-top)*9,90px)}
+#full{position:fixed;inset:0;z-index:2;max-width:560px;margin:auto;display:flex;flex-direction:column;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 28px calc(env(safe-area-inset-bottom) + max(4vh,14vh - 40px));overflow:hidden auto;overscroll-behavior:contain;translate:0 105%;visibility:hidden;transition:translate .5s var(--out),visibility .5s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}
 /* Живой фон: пятна цветов обложки плавают за пластинкой. Двигается только transform, без фильтров, чтобы телефон не грелся */
-#aura{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--c1)}
-#aura i{position:absolute;width:170%;aspect-ratio:1;border-radius:50%;will-change:transform;animation:12s ease-in-out infinite alternate paused}
-#full.open #aura i{animation-play-state:running}
-#aura i:nth-child(1){left:-85%;top:-25%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f1}
-#aura i:nth-child(2){right:-85%;top:5%;background:radial-gradient(closest-side,var(--c3),transparent);animation-name:f2;animation-duration:15s}
-#aura i:nth-child(3){left:-70%;bottom:-30%;background:radial-gradient(closest-side,var(--c4),transparent);animation-name:f3;animation-duration:10s}
-#aura i:nth-child(4){right:-80%;bottom:-35%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f4;animation-duration:17s}
-#aura::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.42}
-/* Книзу цвет растворяется в фоне темы */
-#aura::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(transparent 20%,var(--bg) 66%)}
-/* Волны внизу: размытие лежит внутри SVG и рисуется один раз, двигается готовый слой */
-#waves{position:absolute;inset:auto 0 0;height:calc(20vh + env(safe-area-inset-bottom));z-index:-1;overflow:hidden;pointer-events:none}
-#waves div{position:absolute;left:0;width:200%;bottom:-6vh;height:calc(17vh + env(safe-area-inset-bottom));will-change:transform;animation:tide 4.5s ease-in-out infinite alternate paused}
-#waves svg{display:block;width:100%;height:100%;overflow:visible;will-change:transform;animation:flow 11s linear infinite paused}
-#waves div:nth-child(1){opacity:.45}
-#waves div:nth-child(2){opacity:.55;animation-duration:6s;animation-delay:-3s}#waves div:nth-child(2) svg{animation-duration:16s;animation-direction:reverse}
-#waves div:nth-child(3){opacity:.7;animation-duration:3.6s;animation-delay:-1.5s}#waves div:nth-child(3) svg{animation-duration:8s}
-#full.open #waves :is(div,svg){animation-play-state:running}
-@keyframes tide{from{transform:translateY(3.5vh)}to{transform:translateY(-3vh)}}
-@keyframes flow{to{transform:translateX(-50%)}}
-@media(orientation:landscape) and (max-height:560px){#waves{display:none}}
+.aura{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--c1)}
+.aura i{position:absolute;width:170%;aspect-ratio:1;border-radius:50%;will-change:transform;animation:12s ease-in-out infinite alternate paused}
+#full.open .aura i,.lit:not(.big) :is(#glow,#mini) .aura i{animation-play-state:running}
+.aura i:nth-child(1){left:-85%;top:-25%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f1}
+.aura i:nth-child(2){right:-85%;top:5%;background:radial-gradient(closest-side,var(--c3),transparent);animation-name:f2;animation-duration:15s}
+.aura i:nth-child(3){left:-70%;bottom:-30%;background:radial-gradient(closest-side,var(--c4),transparent);animation-name:f3;animation-duration:10s}
+.aura i:nth-child(4){right:-80%;bottom:-35%;background:radial-gradient(closest-side,var(--c2),transparent);animation-name:f4;animation-duration:17s}
+.aura::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.42}
+/* Книзу цвет растворяется в фоне темы. Сверху тоже, если строка состояния отдельная: --top тогда 90px, иначе 0 */
+.aura::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(var(--bg),transparent var(--top)),linear-gradient(transparent 20%,var(--bg) 66%)}
+/* Волны внизу: маленький холст, растянутый на экран, поэтому мягкий без фильтров */
+.waves{position:absolute;inset:auto 0 0;height:calc(20vh + env(safe-area-inset-bottom));z-index:-1;pointer-events:none}
+.waves canvas{display:block;width:100%;height:100%}
+@media(orientation:landscape) and (max-height:560px){.waves{display:none}}
 @keyframes f1{to{transform:translate(50%,30%) scale(1.25)}}
 @keyframes f2{to{transform:translate(-45%,-28%) scale(.8)}}
 @keyframes f3{to{transform:translate(45%,-35%) scale(1.2)}}
@@ -125,6 +121,18 @@ li.drag.hit::before{opacity:1;scale:1.06}
 .ctl{margin:4vh 0 0}.ctl button{flex:1;display:grid;place-items:center;background:none;font-size:32px}
 .ctl #play{background:var(--fg);color:var(--bg);border-radius:50%;flex:0 0 88px;height:88px;padding:0}
 
+/* Те же цвета в окне списка и на нижней панели */
+#glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}.lit #glow{opacity:1}
+#glow .aura{bottom:35%}#glow .aura::after{opacity:.55}#glow .aura::before{background:linear-gradient(var(--bg),transparent var(--top)),linear-gradient(transparent,var(--bg) 92%)}
+#glow .waves{height:calc(28vh + env(safe-area-inset-bottom));opacity:.8}
+#mini{transition:box-shadow 1s,--c1 1.2s,--c2 1.2s,--c3 1.2s,--c4 1.2s}
+#mini .aura{border-radius:inherit;opacity:0;transition:opacity 1s}.lit #mini .aura{opacity:1}
+#mini .aura::before{background:none;border:1px solid #ffffff30;border-radius:inherit}
+#mini .aura i{width:95%;inset:auto;top:50%;margin-top:-47.5%;animation-duration:7s}
+#mini .aura i:nth-child(1){left:-45%}#mini .aura i:nth-child(2){right:-45%;animation-duration:9s}#mini .aura i:nth-child(3){left:5%;animation-duration:6s;animation-name:f2}
+.lit #mini{backdrop-filter:none;-webkit-backdrop-filter:none}
+@supports(color:color-mix(in srgb,red,red)){.lit #mini{box-shadow:0 4px 36px color-mix(in srgb,var(--c1) 60%,transparent)}}
+
 /* Уведомления и меню */
 #toast{position:fixed;z-index:4;left:50%;translate:-50% 16px;scale:.94;bottom:calc(env(safe-area-inset-bottom) + 100px);max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,translate .4s var(--out),scale .4s var(--out)}
 #toast.show{opacity:1;translate:-50% 0;scale:1;pointer-events:auto}
@@ -137,7 +145,6 @@ li.drag.hit::before{opacity:1;scale:1.06}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<filter id="soft" filterUnits="userSpaceOnUse" x="-400" y="-60" width="1600" height="340"><feGaussianBlur stdDeviation="9 7"/></filter>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8a1.2 1.2 0 0 0 1.8 1l12-7.4a1.2 1.2 0 0 0 0-2l-12-7.4a1.2 1.2 0 0 0-1.8 1z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.4"/><rect x="14" y="4" width="5" height="16" rx="1.4"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M3 6.2v11.6a1 1 0 0 0 1.6.8L12 13v4.8a1 1 0 0 0 1.6.8L20 13.6V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.4l-6.4-5a1 1 0 0 0-1.6.8V11L4.6 5.4a1 1 0 0 0-1.6.8z"/></symbol>
@@ -146,16 +153,17 @@ li.drag.hit::before{opacity:1;scale:1.06}
 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.500 4.500 0 0 1-.6-8.960 6 6 0 0 1 11.500 1.200A3.900 3.900 0 0 1 17.500 18M12 11.500V20M9 17l3 3 3-3"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
 </svg>
+<div id="glow" aria-hidden="true"><div class="aura"><i></i><i></i></div><div class="waves"><canvas width="96" height="64"></canvas></div></div>
 <main><header><h1>Музыка</h1><button id="syncb" class="round" aria-label="Google Drive" title="Google Drive"><svg class="ic ln"><use href="#i-cloud"/></svg></button></header>
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
 <div id="chips"></div>
 <div class="row"><label><svg class="ic ln"><use href="#i-plus"/></svg>Добавить<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label><button id="mix" aria-pressed="false"><svg class="ic ln"><use href="#i-mix"/></svg>Вперемешку</button></div>
 <p id="info"></p><ul id="list"></ul></main>
-<div id="mini"><div class="art">♪</div><div class="name" id="mname">Ничего не играет</div><button id="mplay" class="pp" aria-label="Играть"><svg class="ic"><use href="#i-play"/></svg><svg class="ic"><use href="#i-pause"/></svg></button><button id="mnext" aria-label="Дальше"><svg class="ic"><use href="#i-next"/></svg></button><i id="mbar"></i></div>
+<div id="mini"><div class="aura" aria-hidden="true"><i></i><i></i><i></i></div><div class="art">♪</div><div class="name" id="mname">Ничего не играет</div><button id="mplay" class="pp" aria-label="Играть"><svg class="ic"><use href="#i-play"/></svg><svg class="ic"><use href="#i-pause"/></svg></button><button id="mnext" aria-label="Дальше"><svg class="ic"><use href="#i-next"/></svg></button><i id="mbar"></i></div>
 <div id="toast" role="status"></div>
 <section id="full" aria-label="Сейчас играет">
-<div id="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<div id="waves" aria-hidden="true"><div><svg viewBox="0 0 800 100" preserveAspectRatio="none"><linearGradient id="w1" gradientUnits="userSpaceOnUse" x1="0" x2="400" spreadMethod="repeat"><stop style="stop-color:var(--c3)"/><stop offset=".5" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c3)"/></linearGradient><path fill="url(#w1)" filter="url(#soft)" d="M-400 34q100 -44 200 0t200 0q100 -44 200 0t200 0q100 -44 200 0t200 0q100 -44 200 0t200 0V260H-400z"/></svg></div><div><svg viewBox="0 0 800 100" preserveAspectRatio="none"><linearGradient id="w2" gradientUnits="userSpaceOnUse" x1="0" x2="400" spreadMethod="repeat"><stop style="stop-color:var(--c2)"/><stop offset=".5" style="stop-color:var(--c4)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient><path fill="url(#w2)" filter="url(#soft)" d="M-400 46q100 40 200 0t200 0q100 40 200 0t200 0q100 40 200 0t200 0q100 40 200 0t200 0V260H-400z"/></svg></div><div><svg viewBox="0 0 800 100" preserveAspectRatio="none"><linearGradient id="w3" gradientUnits="userSpaceOnUse" x1="0" x2="400" spreadMethod="repeat"><stop style="stop-color:var(--c1)"/><stop offset=".5" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c1)"/></linearGradient><path fill="url(#w3)" filter="url(#soft)" d="M-400 60q100 -32 200 0t200 0q100 -32 200 0t200 0q100 -32 200 0t200 0q100 -32 200 0t200 0V260H-400z"/></svg></div></div>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="waves" aria-hidden="true"><canvas width="96" height="64"></canvas></div>
 <div id="grab"><button id="close" class="round" aria-label="Закрыть"><svg class="ic ln"><use href="#i-down"/></svg></button></div>
 <div id="disc"><div id="vinyl"><span id="letter">♪</span></div><i id="shine"></i>
 <svg id="arm" viewBox="0 0 100 100" aria-hidden="true"><path d="M95.500 7v50l-1.500 6" fill="none" stroke="#0005" stroke-width="2"/><rect x="91.500" y="-3" width="5" height="6" rx="1.200" fill="#77777c"/><circle cx="94" cy="6" r="4.600" fill="#8e8e93"/><circle cx="94" cy="6" r="2.600" fill="#e8e8ec"/><path d="M94 6v52" stroke="#77777c" stroke-width="2.200"/><path d="M93.700 6v52" stroke="#e8e8ec" stroke-width="1.200"/><rect x="92" y="56" width="4" height="8" rx="1" fill="#e8e8ec" stroke="#77777c" stroke-width=".5"/></svg></div>
@@ -289,7 +297,8 @@ function info(){
  $('letter').textContent=n[0]||'♪';
  const m=document.querySelector('#mini .art');m.textContent='♪';m.style.background=$('letter').style.background='';
  $('disc').classList.remove('pic');
- const t=cur;(t?tint(t):Promise.resolve([])).then(c=>{if(cur===t)for(let k=0;k<4;k++)c[k]?$('full').style.setProperty('--c'+(k+1),c[k]):$('full').style.removeProperty('--c'+(k+1))});
+ const t=cur;(t?tint(t):Promise.resolve([])).then(c=>{if(cur!==t)return;document.body.classList.toggle('lit',!!t);
+  if(t)for(const id of['full','glow','mini'])for(let k=1;k<5;k++)c[k-1]?$(id).style.setProperty('--c'+k,c[k-1]):$(id).style.removeProperty('--c'+k);if(t)setWaves(c)});
  if(t)cover(t).then(u=>{if(!u||cur!==t)return;paint(m,t);paint($('letter'),t);$('disc').classList.add('pic');
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:n,artwork:[{src:u}]})});
 }
@@ -319,7 +328,37 @@ function add(list){
  for(const t of list){const old=tracks.find(x=>x.name===t.name);if(old){old.file=t.file;old.art=old.url=old.tint=null}else tracks.push(t)}
  tracks.sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true}));draw();
 }
-const open=v=>$('full').classList.toggle('open',v);
+let moved=-1e4;
+const open=v=>{moved=performance.now();$('full').classList.toggle('open',v);document.body.classList.toggle('big',v)};
+// Волны: три слоя считаются по точкам на холсте 96×64, 30 кадров в секунду
+const GREY=['#8e8e93','#b4b4ba','#6c6c72','#a0a0a6'],pads=['full','glow'].map(id=>document.querySelector(`#${id} .waves canvas`).getContext('2d'));
+const rgb=c=>{const x=pads[0];x.fillStyle=c;const n=parseInt(x.fillStyle.slice(1),16);return[n>>16,n>>8&255,n&255]};
+let goal=GREY.map(rgb),now4=goal.map(c=>[...c]),waving=false,frameAt=0;
+function drawWaves(x,t){
+ const W=96,H=64,im=x.createImageData(W,H),d=im.data;
+ for(let i=0;i<W;i++){
+  const u=i/W*6.283,layers=[[0,2,.6,.45,.55,1,.31],[1,3,.7,.55,-.42,1.4,.43],[0,1,.79,.7,.7,.8,.57]].map(([p,q,base,op,v,f,tide],k)=>{
+   const y=base+.085*Math.sin(u*f+t*v+k*2)+.035*Math.sin(u*f*2-t*v*.7+k)+.1*Math.sin(t*tide*2+k*2.1),m=.5+.5*Math.sin(u*.8+t*v*.6+k*1.7),A=now4[p],B=now4[q];
+   return[y,op,A[0]+(B[0]-A[0])*m,A[1]+(B[1]-A[1])*m,A[2]+(B[2]-A[2])*m]});
+  for(let j=0;j<H;j++){
+   let R=0,G=0,B=0,al=0;
+   for(const[y,op,r,g,b]of layers){
+    let e=Math.min(1,Math.max(0,(j/H-y+.09)/.2));e=e*e*(3-2*e)*op;
+    R=r*e+R*(1-e);G=g*e+G*(1-e);B=b*e+B*(1-e);al=e+al*(1-e)}
+   if(al){const o=(j*W+i)*4;d[o]=R/al;d[o+1]=G/al;d[o+2]=B/al;d[o+3]=al*255}
+  }
+ }
+ x.putImageData(im,0,0);
+}
+function wave(ts){
+ if(!cur){waving=false;return}
+ if(!calm.matches)requestAnimationFrame(wave);else waving=false;
+ if(ts-frameAt<30&&!calm.matches)return;frameAt=ts;
+ for(let k=0;k<4;k++)for(let j=0;j<3;j++)now4[k][j]+=(goal[k][j]-now4[k][j])*(calm.matches?1:.08);
+ const big=document.body.classList.contains('big'),both=calm.matches||ts-moved<700;
+ if(big||both)drawWaves(pads[0],ts/1000);if(!big||both)drawWaves(pads[1],ts/1000);
+}
+const setWaves=c=>{goal=GREY.map((g,k)=>rgb(c[k]||g));if(!waving){waving=true;requestAnimationFrame(wave)}};
 const toggle=()=>{if(!cur)return step(1);a.paused?a.play():a.pause()};
 const setShuffle=v=>{shuffle=v;played=new Set(cur?[cur]:[]);$('mix').classList.toggle('on',v);$('mix').setAttribute('aria-pressed',v)};
 const savePl=p=>save(x=>x.put({id:p.id,name:p.name,tracks:p.tracks}),'p');
