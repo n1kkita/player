@@ -67,6 +67,7 @@ li button{-webkit-touch-callout:none}li.drag.del::before{content:attr(data-del)}
 <input id="q" type="search" placeholder="Поиск" aria-label="Поиск">
 <div id="chips"></div>
 <div class="row"><label>＋ Добавить<input id="files" type="file" accept="audio/*,.mp3" multiple hidden></label><button id="mix">⤮ Вперемешку</button></div>
+<div class="row"><button id="syncb">☁︎ Google Drive</button></div>
 <p id="info"></p><ul id="list"></ul></main>
 <div id="mini"><div class="art">♪</div><div class="name" id="mname">Ничего не играет</div><button id="mplay" aria-label="Играть или пауза">▶︎</button><button id="mnext" aria-label="Дальше">⏭︎</button></div>
 <div id="toast" role="status"></div>
@@ -225,9 +226,9 @@ function place(){
  P.style.transformOrigin=(up?'bottom':'top')+' left';
 }
 function sheet(rows,field){
- const P=$('panel');P.replaceChildren();let inp;
- if(field){inp=document.createElement('input');inp.className='fld';inp.placeholder=field.ph;inp.value=field.val||'';inp.maxLength=40;P.append(inp)}
- for(const r of rows){const b=el('button',r.bad?'bad':'',r.t);b.onclick=()=>r.fn(inp&&inp.value.trim());P.append(b)}
+ const P=$('panel');P.replaceChildren();
+ const ins=[].concat(field||[]).map(f=>{const i=document.createElement('input');i.className='fld';i.placeholder=f.ph;i.value=f.val||'';i.maxLength=f.max||40;P.append(i);return i});
+ for(const r of rows){const b=el('button',r.bad?'bad':'',r.t);b.onclick=()=>{const v=ins.map(i=>i.value.trim());r.fn(v[0],v)};P.append(b)}
  const S=$('sheet');if(!S.classList.contains('show')){S.classList.add('show');sheetAt=Date.now()}
  place();
 }
@@ -256,6 +257,49 @@ function plMenu(p,sure){
    playlists=playlists.filter(x=>x!==p);save(x=>x.delete(p.id),'p');if(view===p)view=null;closeSheet();chips();draw()}}]
   :[{t:'Переименовать',fn:()=>namer(null,p)},{t:'Удалить плейлист',bad:1,fn:()=>plMenu(p,true)}]);
 }
+const cfg=()=>{try{return JSON.parse(localStorage.getItem('drive')||'{}')}catch{return{}}};
+let syncing=false;
+async function sync(silent){
+ const c=cfg();
+ if(!c.key||!c.folder)return silent||driveSettings();
+ if(!navigator.onLine)return silent||note('Нет интернета');
+ if(syncing)return;syncing=true;
+ try{
+  const files=[];let tok='';
+  do{
+   const q=encodeURIComponent(`'${c.folder}' in parents and trashed=false`);
+   const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name)&pageSize=1000&key=${c.key}${tok?'&pageToken='+tok:''}`);
+   if(!r.ok)throw new Error(r.status);
+   const j=await r.json();files.push(...j.files);tok=j.nextPageToken;
+  }while(tok);
+  const have=new Set(tracks.map(t=>t.name));
+  const todo=files.filter(f=>/\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(f.name)&&!have.has(f.name.replace(/\.[^.]+$/,'')));
+  if(!todo.length){draw();return silent||note('Новых треков нет')}
+  let n=0;
+  for(const f of todo){
+   $('info').textContent=`Загрузка ${n+1} из ${todo.length}…`;
+   const r=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${c.key}`);
+   if(!r.ok)throw new Error(r.status);
+   const b=await r.blob(),t={name:f.name.replace(/\.[^.]+$/,''),file:new File([b],f.name,{type:b.type.startsWith('audio')?b.type:'audio/mpeg'})};
+   add([t]);await store(t);n++;
+  }
+  draw();note('Загружено треков: '+n);
+ }catch(e){draw();silent||note('Ошибка '+e.message+'. Проверь ключ и доступ к папке')}
+ finally{syncing=false}
+}
+function driveMenu(){
+ anc=$('syncb');
+ sheet([{t:'Синхронизировать сейчас',fn:()=>{closeSheet();sync()}},{t:'Настройки',fn:driveSettings}]);
+}
+function driveSettings(){
+ anc=$('syncb');const c=cfg();
+ sheet([{t:'Сохранить и синхронизировать',fn:(_,v)=>{
+  const m=v[1].match(/folders\/([\w-]{10,})|[?&]id=([\w-]{10,})|^([\w-]{20,})$/),id=m&&(m[1]||m[2]||m[3]);
+  if(!v[0]||!id)return note('Проверь ключ и ссылку на папку');
+  try{localStorage.setItem('drive',JSON.stringify({key:v[0],folder:id}))}catch{return note('Не удалось сохранить настройки')}
+  closeSheet();sync()}}],[{ph:'Google API key',val:c.key,max:200},{ph:'Ссылка на папку Drive',val:c.folder?'https://drive.google.com/drive/folders/'+c.folder:'',max:300}]);
+}
+$('syncb').onclick=()=>{anc=$('syncb');cfg().key?driveMenu():driveSettings()};
 const setView=p=>{view=p;chips();draw()};
 function chips(){
  const mk=(text,on,fn,p)=>{
@@ -283,6 +327,6 @@ a.onloadedmetadata=()=>$('dur').textContent=fmt(a.duration);
 if('mediaSession'in navigator){const m=navigator.mediaSession;
  m.setActionHandler('play',()=>a.play());m.setActionHandler('pause',()=>a.pause());
  m.setActionHandler('nexttrack',()=>step(1));m.setActionHandler('previoustrack',()=>step(-1));}
-db.then(d=>d.transaction('t').objectStore('t').getAll().onsuccess=e=>add(e.target.result));
+db.then(d=>d.transaction('t').objectStore('t').getAll().onsuccess=e=>{add(e.target.result);sync(true)});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');chips();draw();
 </script></body></html>
